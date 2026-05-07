@@ -1,0 +1,15 @@
+# One service: UI on :80 inside container → host port SPECTRALVIZ_PORT (default 8080).
+# Open in browser: http://<VM-IP>:<SPECTRALVIZ_PORT>/  (HTTP, not HTTPS, unless you add a reverse proxy).
+# If 8080 is in use: SPECTRALVIZ_PORT=8081 SPECTRALVIZ_CORS_ORIGIN=http://<VM-IP>:8081 docker compose up -d
+# Mount config.local.json at repo root (gitignored; not baked into image).
+services:
+  spectralviz:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "${SPECTRALVIZ_PORT:-8080}:80"
+    environment:
+      CORS_ORIGIN: "${SPECTRALVIZ_CORS_ORIGIN:-http://localhost:8080}"
+    volumes:
+      - ./config.local.json:/app/config.local.json:ro

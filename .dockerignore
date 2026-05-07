@@ -1,0 +1,15 @@
+.git
+.gitignore
+**/__pycache__
+.venv
+venv
+frontend/node_modules
+frontend/dist
+*.md
+!backend/README.md
+.specify
+.cursor
+reference_standards
+specs
+.env
+config.local.json

@@ -1,0 +1,281 @@
+openapi: 3.1.0
+info:
+  title: SpectralViz Lakehouse API
+  version: 0.1.0
+  description: >
+    REST API for asset hierarchy, calculated telemetry features, raw availability,
+    and raw waveform drill-down. Backend implementation target is Python FastAPI.
+servers:
+  - url: http://localhost:8000
+    description: Local backend (Docker Compose)
+  - url: https://{host}/api
+    description: VM deployment (path may be adjusted behind reverse proxy)
+paths:
+  /api/v1/health:
+    get:
+      summary: Liveness / readiness probe
+      operationId: health
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /api/v1/hierarchy:
+    get:
+      summary: Asset hierarchy tree for UI left panel
+      operationId: getHierarchy
+      responses:
+        "200":
+          description: Hierarchy nodes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HierarchyResponse"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/calculated-features:
+    get:
+      summary: Time series of calculated features for one sensor
+      operationId: getCalculatedFeatures
+      parameters:
+        - name: asset_metadata_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: features
+          in: query
+          required: true
+          description: Comma-separated feature names or column keys
+          schema:
+            type: string
+          example: rms,peak
+        - name: range_days
+          in: query
+          required: true
+          schema:
+            type: integer
+            enum: [7, 30, 60, 90]
+      responses:
+        "200":
+          description: Series points per feature
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalculatedFeaturesResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/raw-availability:
+    get:
+      summary: Which calculated timestamps have matching raw rows
+      operationId: getRawAvailability
+      parameters:
+        - name: asset_metadata_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: range_days
+          in: query
+          required: true
+          schema:
+            type: integer
+            enum: [7, 30, 60, 90]
+        - name: timestamps
+          in: query
+          required: false
+          description: Optional ISO8601 comma-separated list to check subset; if omitted, derive from calculated query context on server or client as implemented
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Flags or timestamps with raw
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RawAvailabilityResponse"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/raw-waveform:
+    get:
+      summary: Full raw waveform for one sensor + timestamp
+      operationId: getRawWaveform
+      parameters:
+        - name: asset_metadata_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: timestamp
+          in: query
+          required: true
+          description: ISO8601 UTC timestamp matching calculated point
+          schema:
+            type: string
+            format: date-time
+        - name: signal_bundle
+          in: query
+          required: false
+          description: Tri-axis mode (per_event_rows); acceleration or velocity — three traces. Ignored when value_column is set.
+          schema:
+            type: string
+            enum: [acceleration, velocity]
+            default: acceleration
+        - name: value_column
+          in: query
+          required: false
+          description: If set, return a single trace for this allowlisted column (overrides signal_bundle).
+          schema:
+            type: string
+        - name: correlation_id
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Waveform samples
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RawWaveformResponse"
+        "400":
+          description: Invalid signal_bundle or misconfigured allowlist
+        "404":
+          description: No raw row for key
+        "500":
+          $ref: "#/components/responses/Error"
+components:
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+  schemas:
+    ErrorBody:
+      type: object
+      properties:
+        detail:
+          type: string
+    HierarchyNode:
+      type: object
+      properties:
+        id:
+          type: string
+        parent_id:
+          type: string
+          nullable: true
+        node_type:
+          type: string
+          description: tenant | enterprise | site | area | unit | equipment | sensor
+        label:
+          type: string
+        asset_metadata_id:
+          type: string
+          nullable: true
+          description: Set for sensor nodes
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/HierarchyNode"
+    HierarchyResponse:
+      type: object
+      properties:
+        roots:
+          type: array
+          items:
+            $ref: "#/components/schemas/HierarchyNode"
+    CalculatedFeaturesResponse:
+      type: object
+      properties:
+        asset_metadata_id:
+          type: string
+        range_days:
+          type: integer
+        series:
+          type: array
+          items:
+            type: object
+            properties:
+              feature:
+                type: string
+              points:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ts:
+                      type: string
+                      format: date-time
+                    value:
+                      type: number
+                    has_raw:
+                      type: boolean
+                      description: Optional denormalized flag if computed server-side
+    RawAvailabilityResponse:
+      type: object
+      properties:
+        asset_metadata_id:
+          type: string
+        available_timestamps:
+          type: array
+          items:
+            type: string
+            format: date-time
+    RawWaveformTrace:
+      type: object
+      properties:
+        column:
+          type: string
+        label:
+          type: string
+        samples:
+          type: array
+          items:
+            type: number
+    RawWaveformResponse:
+      type: object
+      properties:
+        asset_metadata_id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        sample_rate_hz:
+          type: number
+          nullable: true
+        relative_time_column:
+          type: string
+          description: Raw table column name for per-sample X (e.g. time); empty for JSON-blob storage
+        relative_sample_times:
+          type: array
+          items:
+            type: number
+          description: Values of relative_time_column per row, aligned with traces[0].samples
+        signal_bundle:
+          type: string
+          nullable: true
+          description: acceleration or velocity when traces holds three axes
+        traces:
+          type: array
+          items:
+            $ref: "#/components/schemas/RawWaveformTrace"
+        samples:
+          type: array
+          items:
+            type: number
+          description: First trace samples (backward compatibility)
+        value_column:
+          type: string
+          nullable: true
+          description: First trace column (backward compatibility)

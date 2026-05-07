@@ -1,0 +1,70 @@
+{
+  "FABRIC_LAKEHOUSE": {
+    "sql_endpoint": "<YOUR_SQL_ENDPOINT>",
+    "lakehouse_name": "<YOUR_LAKEHOUSE_NAME>",
+    "database": "<YOUR_WAREHOUSE_OR_DATABASE_NAME>",
+    "tenant_id": "<YOUR_TENANT_ID>",
+    "client_id": "<YOUR_CLIENT_ID>",
+    "client_secret": "<YOUR_CLIENT_SECRET>",
+    "odbc_driver": "",
+    "token_scope": "https://analysis.windows.net/powerbi/api/.default"
+  },
+  "SQL": {
+    "hierarchy_table": "asset_master.assets_hierarchy",
+    "calculated_table": "telemetry_gold.gold_calculated_waveform_data",
+    "raw_table": "telemetry_gold.gold_raw_waveform_data",
+    "hierarchy": {
+      "mode": "flat_wide",
+      "flat_levels": [
+        { "node_type": "enterprise", "id_column": "enterpriseId", "label_column": "enterpriseName" },
+        { "node_type": "site", "id_column": "siteId", "label_column": "siteName" },
+        { "node_type": "area", "id_column": "areaId", "label_column": "areaName" },
+        { "node_type": "unit", "id_column": "unitId", "label_column": "unitName" },
+        { "node_type": "equipment", "id_column": "equipmentId", "label_column": "equipmentName" },
+        { "node_type": "sensor", "id_column": "sensorId", "label_column": "serialNumber" }
+      ],
+      "flat_sensor_asset_metadata_column": "serialNumber",
+      "id_column": "asset_metadata_id",
+      "parent_id_column": "parent_asset_metadata_id",
+      "node_type_column": "node_type",
+      "label_column": "display_name",
+      "asset_metadata_id_column": "",
+      "sensor_node_types": ["sensor", "Sensor"]
+    },
+    "calculated": {
+      "layout": "wide",
+      "asset_metadata_id_column": "sensorId",
+      "time_column": "utcDatetime",
+      "utc_datetime_column": "utcDatetime",
+      "feature_name_column": "feature_name",
+      "value_column": "feature_value",
+      "wide_feature_allowlist": [
+        "rmsHoriz_g",
+        "rmsVert_g",
+        "rmsAxial_g",
+        "peakHoriz_g",
+        "crestFactorHoriz_g",
+        "temperature_C"
+      ]
+    },
+    "raw": {
+      "asset_metadata_id_column": "sensorId",
+      "time_column": "utcDatetime",
+      "utc_datetime_column": "utcDatetime",
+      "micro_datetime_column": "microDatetime",
+      "relative_time_column": "time",
+      "samples_column": "samples",
+      "sample_value_column": "horiz_g",
+      "waveform_acceleration_columns": ["horiz_g", "vert_g", "axial_g"],
+      "waveform_velocity_columns": ["horiz_in_per_s", "vert_in_per_s", "axial_in_per_s"],
+      "waveform_value_columns": [
+        { "column": "vert_g", "label": "Vertical acceleration (g)", "group": "acceleration" },
+        { "column": "axial_g", "label": "Axial acceleration (g)", "group": "acceleration" },
+        { "column": "horiz_in_per_s", "label": "Horizontal velocity (in/s)", "group": "velocity" },
+        { "column": "vert_in_per_s", "label": "Vertical velocity (in/s)", "group": "velocity" },
+        { "column": "axial_in_per_s", "label": "Axial velocity (in/s)", "group": "velocity" }
+      ],
+      "waveform_storage": "per_event_rows"
+    }
+  }
+}

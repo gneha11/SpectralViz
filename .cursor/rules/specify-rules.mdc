@@ -1,0 +1,35 @@
+﻿---
+description: Project Development Guidelines
+globs: ["**/*"]
+alwaysApply: true
+---
+# SpectralViz Development Guidelines
+
+Auto-generated from all feature plans. Last updated: 2026-04-16
+
+## Active Technologies
+
+- Python 3.11+ (backend); TypeScript 5.x / ES2022 (frontend) + FastAPI, Pydantic v2, pydantic-settings, Uvicorn; HTTP client/ODBC stack per `research.md` (e.g., `pyodbc` + Microsoft ODBC Driver for SQL endpoint); React 18, Vite, charting library (e.g., Recharts) (001-lakehouse-waveform-viz)
+
+## Project Structure
+
+```text
+backend/
+frontend/
+tests/
+```
+
+## Commands
+
+cd src; pytest; ruff check .
+
+## Code Style
+
+Python 3.11+ (backend); TypeScript 5.x / ES2022 (frontend): Follow standard conventions
+
+## Recent Changes
+
+- 001-lakehouse-waveform-viz: Added Python 3.11+ (backend); TypeScript 5.x / ES2022 (frontend) + FastAPI, Pydantic v2, pydantic-settings, Uvicorn; HTTP client/ODBC stack per `research.md` (e.g., `pyodbc` + Microsoft ODBC Driver for SQL endpoint); React 18, Vite, charting library (e.g., Recharts)
+
+<!-- MANUAL ADDITIONS START -->
+<!-- MANUAL ADDITIONS END -->

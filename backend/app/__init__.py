@@ -1,0 +1,1 @@
+"""SpectralViz FastAPI application."""
